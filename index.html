@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NeonSight AI — Cyberpunk Image Intelligence</title>
+  <meta name="theme-color" content="#0c0e1a" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0e16;
+      --bg-elev:#101426;
+      --grid:#10192f;
+      --text:#e6e9ff;
+      --muted:#93a1ff;
+      --accent:#00f0ff;
+      --accent-2:#ff00ff;
+      --ok:#00ff9c;
+      --warn:#ffcf33;
+      --err:#ff4d6d;
+      --glass: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.14);
+      --shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 0 0 1px var(--border);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1000px 600px at 80% -20%, #1a234a 0%, transparent 60%) , var(--bg);
+      color:var(--text); font-family:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height:1.4; letter-spacing:0.2px;
+    }
+    .grid{
+      position:fixed; inset:0; pointer-events:none;
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px, 40px 40px;
+      mask-image: radial-gradient(70% 70% at 50% 30%, #000 60%, transparent 100%);
+      opacity:.5;
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: blur(10px); background: linear-gradient(180deg, rgba(10,12,22,.9), rgba(10,12,22,.6));
+      border-bottom:1px solid var(--border);
+    }
+    .bar{
+      display:flex; align-items:center; gap:16px; padding:14px 20px; max-width:1100px; margin:0 auto;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px; text-transform:uppercase;
+      font-family:'Orbitron', sans-serif; letter-spacing:2px;
+    }
+    .logo{
+      width:28px; height:28px; border-radius:6px; background:
+        conic-gradient(from 200deg, var(--accent), var(--accent-2), var(--accent));
+      box-shadow: 0 0 16px var(--accent);
+    }
+    .tag{ color:var(--muted); font-size:.9rem }
+    main{ max-width:1100px; margin:24px auto; padding:0 16px }
+    .panel{
+      background:linear-gradient(180deg, var(--glass), rgba(255,255,255,0.02));
+      border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .panel .head{
+      display:flex; align-items:center; justify-content:space-between; padding:14px 16px;
+      background:linear-gradient(180deg, rgba(0,240,255,0.05), rgba(0,0,0,0));
+      border-bottom:1px solid var(--border);
+    }
+    .head h2{ margin:0; font-family:'Orbitron', sans-serif; letter-spacing:1px; font-size:1.05rem }
+    .head .status{ font-size:.9rem; color:var(--muted) }
+    .stage{
+      display:grid; grid-template-columns:1.1fr .9fr; gap:16px; padding:16px;
+    }
+    @media (max-width: 980px){ .stage{ grid-template-columns:1fr; } }
+    .artboard{
+      position:relative; background:var(--bg-elev); border:1px dashed var(--border); border-radius:12px; overflow:hidden;
+      min-height:360px;
+    }
+    canvas#canvas{ display:block; width:100%; height:auto; aspect-ratio:1/1; background:#0a0f1f }
+    canvas#overlay{ position:absolute; inset:0; pointer-events:none }
+    .controls{
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px; border-top:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0));
+    }
+    .btn,.chip,label.file{
+      display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:10px; border:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      color:var(--text); cursor:pointer; text-decoration:none; user-select:none;
+      transition: transform .08s ease, box-shadow .08s ease, border-color .2s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,240,255,0.12); border-color: rgba(0,240,255,0.35) }
+    .btn.primary{
+      border-color:rgba(0,240,255,0.5);
+      background: linear-gradient(180deg, rgba(0,240,255,0.18), rgba(0,240,255,0.04));
+      box-shadow: inset 0 0 0 1px rgba(0,240,255,0.35), 0 10px 24px rgba(0,240,255,0.12);
+    }
+    label.file input{ display:none }
+    .seg{
+      display:flex; gap:8px; background:rgba(255,255,255,0.04); padding:6px; border-radius:12px; border:1px solid var(--border)
+    }
+    .seg .chip{ padding:8px 12px }
+    .seg .chip[aria-checked="true"]{
+      color:#001319; background: linear-gradient(180deg, #00f0ff, #00c2ff);
+      border-color:transparent; box-shadow: 0 6px 16px rgba(0,240,255,0.25)
+    }
+    .side{
+      display:flex; flex-direction:column; gap:12px;
+    }
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+      border:1px solid var(--border); border-radius:12px; padding:12px; box-shadow:var(--shadow)
+    }
+    .meta{ display:flex; gap:10px; flex-wrap:wrap; font-size:.9rem; color:var(--muted) }
+    .kv{ display:flex; gap:8px; align-items:center }
+    .kv .dot{ width:8px; height:8px; border-radius:50%; background:var(--accent) }
+    .mono{ font-family: 'JetBrains Mono', monospace }
+    .progress{
+      height:8px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;
+      border:1px solid var(--border);
+    }
+    .progress > i{
+      display:block; height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .2s ease;
+    }
+    .result{
+      font-size:1rem; color:#cfe8ff; white-space:pre-wrap; min-height:2.2em;
+    }
+    .foot{
+      display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 12px; border-top:1px solid var(--border);
+      color:var(--muted); font-size:.9rem;
+    }
+    .tiny{ font-size:.85rem; color:var(--muted) }
+    .ok{ color:var(--ok) } .warn{ color:var(--warn) } .err{ color:var(--err) }
+  </style>
+</head>
+<body>
+  <div class="grid"></div>
+
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div>NEONSIGHT AI</div>
+          <div class="tag">Cyberpunk-grade image intelligence</div>
+        </div>
+      </div>
+      <div style="margin-left:auto" class="meta">
+        <div class="kv"><span class="dot"></span><span id="model-status">Idle</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="head">
+        <h2>Image console</h2>
+        <div class="status mono" id="status">Ready</div>
+      </div>
+
+      <div class="stage">
+        <div>
+          <div class="artboard">
+            <canvas id="canvas" width="640" height="640"></canvas>
+            <canvas id="overlay" width="640" height="640"></canvas>
+          </div>
+          <div class="controls">
+            <label class="file">
+              <input type="file" id="upload" accept="image/*">
+              <span>Upload</span>
+            </label>
+            <a class="btn" id="sample">Load sample</a>
+            <a class="btn" id="clear">Clear</a>
+            <div style="flex:1"></div>
+            <div class="seg" role="tablist" aria-label="Mode">
+              <button class="chip" role="tab" aria-checked="true" data-mode="caption">Caption</button>
+              <button class="chip" role="tab" aria-checked="false" data-mode="classify">Classify</button>
+              <button class="chip" role="tab" aria-checked="false" data-mode="detect">Detect</button>
+            </div>
+            <a class="btn primary" id="analyze">Analyze</a>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="card">
+            <div class="meta" style="justify-content:space-between">
+              <div><strong class="mono">Mode:</strong> <span id="mode-label">Caption</span></div>
+              <div><strong class="mono">Model:</strong> <span id="model-label">BLIP base</span></div>
+            </div>
+            <div style="margin:10px 0" class="progress"><i id="progress"></i></div>
+            <div class="result mono" id="result"></div>
+          </div>
+
+          <div class="card">
+            <div style="margin-bottom:6px"><strong class="mono">History</strong></div>
+            <div id="history" class="tiny"></div>
+          </div>
+
+          <div class="card tiny">
+            <div><strong class="mono">Engines</strong></div>
+            <div>- Caption: BLIP image-to-text (base)</div>
+            <div>- Classify: ViT base, ImageNet top‑5</div>
+            <div>- Detect: DETR ResNet‑50</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot">
+        <div>Powered by Transformers.js • On‑device inference</div>
+        <div class="mono">Latency depends on model size and your GPU/CPU</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
+    env.allowLocalModels = false;
+    env.useBrowserCache = true;
+
+    window.TRANSFORMERS = { pipeline, env };
+    import './script.js';
+  </script>
+</body>
+</html>
+
+
+
+
